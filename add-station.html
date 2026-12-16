@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#F5F7FA">
+  <title>Lusaka Fire & Rescue | Add Station</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .station-page { min-height:100vh; display:grid; place-items:center; padding:24px; }
+    .station-card { width:min(100%,480px); background:#fff; padding:30px; border-radius:16px; box-shadow:0 12px 35px rgba(20,35,55,.12); }
+    .station-card h1 { margin:0 0 8px; }
+    .station-card p { line-height:1.5; }
+    .station-card label { display:block; margin:18px 0 7px; font-weight:600; }
+    .station-card input { width:100%; box-sizing:border-box; padding:13px; border:1px solid #cbd5e1; border-radius:8px; font:inherit; }
+    .station-actions { display:flex; gap:10px; margin-top:22px; flex-wrap:wrap; }
+    .station-actions button,.station-actions a { flex:1; text-align:center; padding:13px 16px; border:0; border-radius:8px; font:inherit; font-weight:700; cursor:pointer; text-decoration:none; }
+    .make-user { background:#b42318; color:#fff; }
+    .back-dashboard { background:#e8edf3; color:#172b4d; }
+    .station-message { margin-top:16px; padding:12px; border-radius:8px; }
+    .station-message.error { background:#fff0f0; color:#a11212; }
+    .station-message.success { background:#eaf8ef; color:#176b35; }
+    .hidden { display:none !important; }
+  </style>
+</head>
+<body>
+  <main class="station-page">
+    <section class="station-card">
+      <h1>Add Fire Station</h1>
+      <p>Register a new fire station driver account. New accounts are always assigned the Driver role.</p>
+
+      <form id="addStationForm">
+        <label for="newStationName">Fire station name</label>
+        <input id="newStationName" type="text" maxlength="150" autocomplete="off" placeholder="e.g. Chilanga" required>
+
+        <label for="newStationPassword">Temporary password</label>
+        <input id="newStationPassword" type="password" minlength="10" maxlength="72" autocomplete="new-password" placeholder="At least 10 characters" required>
+
+        <label for="confirmStationPassword">Confirm password</label>
+        <input id="confirmStationPassword" type="password" minlength="10" maxlength="72" autocomplete="new-password" placeholder="Re-enter password" required>
+
+        <div id="stationMessage" class="station-message hidden" role="status"></div>
+
+        <div class="station-actions">
+          <button id="makeUserButton" class="make-user" type="submit">MAKE USER</button>
+          <a class="back-dashboard" href="index.html">BACK</a>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const API_URL = "https://ambu-lance.vercel.app/admin/create-driver";
+      const TOKEN_KEY = "ambulance_driver_token";
+      const $ = id => document.getElementById(id);
+
+      function showMessage(message, type) {
+        const el = $("stationMessage");
+        el.textContent = message;
+        el.className = "station-message " + type;
+      }
+
+      async function verifyAdmin(token) {
+        const response = await fetch("https://ambu-lance.vercel.app/auth/me", {
+          headers: { "Accept": "application/json", "Authorization": "Bearer " + token }
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || data.station?.role !== "admin") {
+          throw new Error("Administrator access required. Please sign in with the administrator account.");
+        }
+      }
+
+      async function initialise() {
+        const token = localStorage.getItem(TOKEN_KEY);
+        if (!token) {
+          window.location.replace("index.html");
+          return;
+        }
+        try {
+          await verifyAdmin(token);
+        } catch (error) {
+          showMessage(error.message, "error");
+          localStorage.removeItem(TOKEN_KEY);
+          setTimeout(() => window.location.replace("index.html"), 1800);
+        }
+      }
+
+      $("addStationForm").addEventListener("submit", async event => {
+        event.preventDefault();
+
+        const token = localStorage.getItem(TOKEN_KEY);
+        const stationName = $("newStationName").value.trim();
+        const password = $("newStationPassword").value;
+        const confirmPassword = $("confirmStationPassword").value;
+        const button = $("makeUserButton");
+
+        if (!token) {
+          window.location.replace("index.html");
+          return;
+        }
+
+        if (password !== confirmPassword) {
+          showMessage("The passwords do not match.", "error");
+          return;
+        }
+
+        if (password.length < 10 || password.length > 72) {
+          showMessage("Password must be between 10 and 72 characters.", "error");
+          return;
+        }
+
+        button.disabled = true;
+        button.textContent = "CREATING...";
+
+        try {
+          const response = await fetch(API_URL, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Accept": "application/json",
+              "Authorization": "Bearer " + token
+            },
+            body: JSON.stringify({ stationName, password })
+          });
+
+          const data = await response.json().catch(() => ({}));
+
+          if (response.status === 401 || response.status === 403) {
+            throw new Error(data.error || "Administrator access denied. Sign in again.");
+          }
+
+          if (!response.ok) {
+            throw new Error(data.error || data.message || "Unable to create station.");
+          }
+
+          $("addStationForm").reset();
+          showMessage("Station account created successfully. Role: Driver.", "success");
+
+        } catch (error) {
+          showMessage(error.message || "Unable to contact the server.", "error");
+        } finally {
+          button.disabled = false;
+          button.textContent = "MAKE USER";
+        }
+      });
+
+      initialise();
+    })();
+  </script>
+</body>
+</html>
