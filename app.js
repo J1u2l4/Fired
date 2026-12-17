@@ -7,16 +7,16 @@
   // =====================================================
 
   const API_URL =
-    "https://ambu-lance.vercel.app/driver/emergencies";
+    "https://fires-dusky.vercel.app//driver/emergencies";
 
   const LOGIN_API_URL =
-    "https://ambu-lance.vercel.app/auth/login"; 
+    "https://fires-dusky.vercel.app//auth/login"; 
 
   const VERIFY_API_URL =
-    "https://ambu-lance.vercel.app/auth/me";
+    "https://fires-dusky.vercel.app//auth/me";
 
   const COMPLETE_API_URL =
-    "https://ambu-lance.vercel.app/driver/emergency";
+    "https://fires-dusky.vercel.app//driver/emergency";
 
   const MAPBOX_ACCESS_TOKEN =
     "pk.eyJ1Ijoid2VibGFiczQzMSIsImEiOiJjbXhvMXRra2YwNHM4MnhyNGZta2E2ZDN3In0.-JoA4ll-NXx2yP1rgBIqQQ";
